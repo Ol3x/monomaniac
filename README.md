@@ -11,23 +11,34 @@ Install PyTorch separately using the command appropriate for your GPU from the [
 
 ### Quick inference demo + 3D visualization
 
-Download one of the example `.npz` files from the repository's **Releases** page:
+Download one of the example `.zip` files from the repository's **Releases** page:
 
-- `wmgstereo_example_00.npz`
-- `nyuv2_example_00.npz`
-- `nyuv2_example_01.npz`
-- `nyuv2_example_02.npz`
-- `ibims1_example_00.npz`
-- `diode_example_00.npz`
+- `wmgstereo_example_00.zip`
+- `nyuv2_example_00.zip`
+- `nyuv2_example_01.zip`
+- `nyuv2_example_02.zip`
+- `ibims1_example_00.zip`
+- `diode_example_00.zip`
 
-Then run:
+Download the required checkpoints and place them in:
+
+- `monomaniac.pt`: [MonoManiac checkpoint](https://huggingface.co/AlexandreOlech/monomaniac)
+- `dinov3_vith16plus.pth`: download the official DINOv3 ViT-H+/16 weights from the [DINOv3 repository](https://github.com/facebookresearch/dinov3).
+
+```text
+checkpoints/
+├── dinov3_vith16plus.pth
+└── monomaniac.pt
+```
+
+Extract the example archive, then run:
 
 ```bash
 python -m method.ours_standalone.ours_standalone_infer \
     -s /path/to/example_sample.npz
 ```
 
-This runs inference and opens the predicted 3D geometry in an interactive Polyscope viewer.
+This runs inference and opens the predicted 3D geometry in an interactive Polyscope viewer. Use WASD and the left and right mouse buttons to navigate.
 
 ### Reproducing the paper
 

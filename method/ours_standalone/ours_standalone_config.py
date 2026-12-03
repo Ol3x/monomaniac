@@ -146,4 +146,4 @@ weight_decay = 0.01
 
 # inference settings
 
-inference_ckpt_path = "checkpoints/oursh16plus_bs_128_09_epochs_no_ema.pt" # "checkpoints/oursh16plus_bs_64_07_epochs.pt"
+inference_ckpt_path = "checkpoints/monomaniac.pt"
