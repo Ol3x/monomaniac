@@ -544,133 +544,132 @@ class PaINHead(nn.Module):
 
 
         # disproportionate edges removal start -------------------
-        if True: # DEBUG TODO remove
 
-            # retrieve (B,Hp,Wp,K,3) 3D anchors
-            topk_anchors_3D = rays.permute(
-                0,2,3,1
-            )[
-                torch.arange(
-                    B,device=rays.device
-                )[:,None,None,None],
-                topk_anchors[...,0], 
-                topk_anchors[...,1]
-            ] * topk_e_depth_orig.permute(0,2,3,1)[...,None]
+        # retrieve (B,Hp,Wp,K,3) 3D anchors
+        topk_anchors_3D = rays.permute(
+            0,2,3,1
+        )[
+            torch.arange(
+                B,device=rays.device
+            )[:,None,None,None],
+            topk_anchors[...,0],
+            topk_anchors[...,1]
+        ] * topk_e_depth_orig.permute(0,2,3,1)[...,None]
 
-            B,Hp,Wp,K,_ = topk_anchors_3D.shape
+        B,Hp,Wp,K,_ = topk_anchors_3D.shape
 
-            horiz_pts = - torch.ones(
-                (B,Hp,Wp-1,K,K,2,3),
-                dtype=torch.float,
-                device=rays.device,
-            )
+        horiz_pts = - torch.ones(
+            (B,Hp,Wp-1,K,K,2,3),
+            dtype=torch.float,
+            device=rays.device,
+        )
 
-            horiz_left_pts = - torch.ones(
-                (B,Hp,Wp-1,K,K,K,2,3), # first K,K for self, last K for left edge
-                dtype=torch.float,
-                device=rays.device,
-            )
+        horiz_left_pts = - torch.ones(
+            (B,Hp,Wp-1,K,K,K,2,3), # first K,K for self, last K for left edge
+            dtype=torch.float,
+            device=rays.device,
+        )
 
-            horiz_right_pts = - torch.ones(
-                (B,Hp,Wp-1,K,K,K,2,3), # first K,K for self, last K for right edge
-                dtype=torch.float,
-                device=rays.device,
-            )
+        horiz_right_pts = - torch.ones(
+            (B,Hp,Wp-1,K,K,K,2,3), # first K,K for self, last K for right edge
+            dtype=torch.float,
+            device=rays.device,
+        )
 
-            verti_pts = - torch.ones(
-                (B,Hp-1,Wp,K,K,2,3),
-                dtype=torch.float,
-                device=rays.device,
-            )
+        verti_pts = - torch.ones(
+            (B,Hp-1,Wp,K,K,2,3),
+            dtype=torch.float,
+            device=rays.device,
+        )
 
-            verti_top_pts = - torch.ones(
-                (B,Hp-1,Wp,K,K,K,2,3), # first K,K for self, last K for top edge
-                dtype=torch.float,
-                device=rays.device,
-            )
+        verti_top_pts = - torch.ones(
+            (B,Hp-1,Wp,K,K,K,2,3), # first K,K for self, last K for top edge
+            dtype=torch.float,
+            device=rays.device,
+        )
 
-            verti_bot_pts = - torch.ones(
-                (B,Hp-1,Wp,K,K,K,2,3), # first K,K for self, last K for bot edge
-                dtype=torch.float,
-                device=rays.device,
-            )
+        verti_bot_pts = - torch.ones(
+            (B,Hp-1,Wp,K,K,K,2,3), # first K,K for self, last K for bot edge
+            dtype=torch.float,
+            device=rays.device,
+        )
 
-            horiz_pts[:,:,:,:,:,0,:] = topk_anchors_3D[:,:,:-1,   :,None,:]
-            horiz_pts[:,:,:,:,:,1,:] = topk_anchors_3D[:,:, 1:,None,   :,:]
+        horiz_pts[:,:,:,:,:,0,:] = topk_anchors_3D[:,:,:-1,   :,None,:]
+        horiz_pts[:,:,:,:,:,1,:] = topk_anchors_3D[:,:, 1:,None,   :,:]
 
-            verti_pts[:,:,:,:,:,0,:] = topk_anchors_3D[:,:-1,:,   :,None,:]
-            verti_pts[:,:,:,:,:,1,:] = topk_anchors_3D[:, 1:,:,None,   :,:]
+        verti_pts[:,:,:,:,:,0,:] = topk_anchors_3D[:,:-1,:,   :,None,:]
+        verti_pts[:,:,:,:,:,1,:] = topk_anchors_3D[:, 1:,:,None,   :,:]
 
-            for i in range(K):
-                for j in range(K):
-                    horiz_left_pts  [:,:,1:,i,j,:] = horiz_pts[:,:,:-1,:,i]
-                    horiz_right_pts[:,:,:-1,i,j,:] = horiz_pts[:,:, 1:,j,:]
+        for i in range(K):
+            for j in range(K):
+                horiz_left_pts  [:,:,1:,i,j,:] = horiz_pts[:,:,:-1,:,i]
+                horiz_right_pts[:,:,:-1,i,j,:] = horiz_pts[:,:, 1:,j,:]
 
-                    verti_top_pts[:, 1:,:,i,j,:] = verti_pts[:,:-1,:,:,i]
-                    verti_bot_pts[:,:-1,:,i,j,:] = verti_pts[:, 1:,:,j,:]
+                verti_top_pts[:, 1:,:,i,j,:] = verti_pts[:,:-1,:,:,i]
+                verti_bot_pts[:,:-1,:,i,j,:] = verti_pts[:, 1:,:,j,:]
 
-            horiz_vect       =       horiz_pts[:,:,:,:,:,1]   -         horiz_pts[:,:,:,:,:,0] # (B,Hp,Wp-1,K,K,3)
-            horiz_left_vect  =  horiz_left_pts[:,:,:,:,:,:,1] -  horiz_left_pts[:,:,:,:,:,:,0] # (B,Hp,Wp-1,K,K,K,3)
-            horiz_right_vect = horiz_right_pts[:,:,:,:,:,:,1] - horiz_right_pts[:,:,:,:,:,:,0] # (B,Hp,Wp-1,K,K,K,3)
+        horiz_vect       =       horiz_pts[:,:,:,:,:,1]   -         horiz_pts[:,:,:,:,:,0] # (B,Hp,Wp-1,K,K,3)
+        horiz_left_vect  =  horiz_left_pts[:,:,:,:,:,:,1] -  horiz_left_pts[:,:,:,:,:,:,0] # (B,Hp,Wp-1,K,K,K,3)
+        horiz_right_vect = horiz_right_pts[:,:,:,:,:,:,1] - horiz_right_pts[:,:,:,:,:,:,0] # (B,Hp,Wp-1,K,K,K,3)
 
-            verti_vect     =     verti_pts[:,:,:,:,:,1]   -       verti_pts[:,:,:,:,:,0] # (B,Hp-1,Wp,K,K,3)
-            verti_top_vect = verti_top_pts[:,:,:,:,:,:,1] - verti_top_pts[:,:,:,:,:,:,0] # (B,Hp-1,Wp,K,K,K,3)
-            verti_bot_vect = verti_bot_pts[:,:,:,:,:,:,1] - verti_bot_pts[:,:,:,:,:,:,0] # (B,Hp-1,Wp,K,K,K,3)
+        verti_vect     =     verti_pts[:,:,:,:,:,1]   -       verti_pts[:,:,:,:,:,0] # (B,Hp-1,Wp,K,K,3)
+        verti_top_vect = verti_top_pts[:,:,:,:,:,:,1] - verti_top_pts[:,:,:,:,:,:,0] # (B,Hp-1,Wp,K,K,K,3)
+        verti_bot_vect = verti_bot_pts[:,:,:,:,:,:,1] - verti_bot_pts[:,:,:,:,:,:,0] # (B,Hp-1,Wp,K,K,K,3)
 
-            horiz_size        = torch.linalg.norm(horiz_vect,       dim=-1) # (B,Hp,Wp-1,K,K) 
-            horiz_left_size   = torch.linalg.norm(horiz_left_vect,  dim=-1) # (B,Hp,Wp-1,K,K,K)
-            horiz_right_size  = torch.linalg.norm(horiz_right_vect, dim=-1) # (B,Hp,Wp-1,K,K,K)
+        horiz_size        = torch.linalg.norm(horiz_vect,       dim=-1) # (B,Hp,Wp-1,K,K) 
+        horiz_left_size   = torch.linalg.norm(horiz_left_vect,  dim=-1) # (B,Hp,Wp-1,K,K,K)
+        horiz_right_size  = torch.linalg.norm(horiz_right_vect, dim=-1) # (B,Hp,Wp-1,K,K,K)
 
-            verti_size     = torch.linalg.norm(verti_vect,     dim=-1) # (B,Hp-1,Wp,K,K)
-            verti_top_size = torch.linalg.norm(verti_top_vect, dim=-1) # (B,Hp-1,Wp,K,K,K)
-            verti_bot_size = torch.linalg.norm(verti_bot_vect, dim=-1) # (B,Hp-1,Wp,K,K,K)
+        verti_size     = torch.linalg.norm(verti_vect,     dim=-1) # (B,Hp-1,Wp,K,K)
+        verti_top_size = torch.linalg.norm(verti_top_vect, dim=-1) # (B,Hp-1,Wp,K,K,K)
+        verti_bot_size = torch.linalg.norm(verti_bot_vect, dim=-1) # (B,Hp-1,Wp,K,K,K)
 
-            hz_neighbors = torch.stack(
-                [
-                    horiz_left_size,
-                    horiz_right_size,
-                ],
-                dim=-1,
-            ) # (B,Hp,Wp-1,K,K,K,2)
+        hz_neighbors = torch.stack(
+            [
+                horiz_left_size,
+                horiz_right_size,
+            ],
+            dim=-1,
+        ) # (B,Hp,Wp-1,K,K,K,2)
 
-            hz_neighbors = hz_neighbors.flatten(-2) # (B,Hp,Wp-1,K,K,2K)
+        hz_neighbors = hz_neighbors.flatten(-2) # (B,Hp,Wp-1,K,K,2K)
 
-            vt_neighbors = torch.stack(
-                [
-                    verti_top_size,
-                    verti_bot_size,
-                ],
-                dim=-1,
-            ) # (B,Hp-1,Wp,K,K,K,2)
+        vt_neighbors = torch.stack(
+            [
+                verti_top_size,
+                verti_bot_size,
+            ],
+            dim=-1,
+        ) # (B,Hp-1,Wp,K,K,K,2)
 
-            vt_neighbors = vt_neighbors.flatten(-2) # (B,Hp-1,Wp,K,K,2K)
+        vt_neighbors = vt_neighbors.flatten(-2) # (B,Hp-1,Wp,K,K,2K)
 
-            eps=1e-3
-            hz_nb_pseudomin = torch.min(
-                torch.where(hz_neighbors > eps, hz_neighbors, torch.inf),
-                dim=-1
-            ).values # (B,Hp,Wp-1,K,K)
+        eps=1e-3
+        hz_nb_pseudomin = torch.min(
+            torch.where(hz_neighbors > eps, hz_neighbors, torch.inf),
+            dim=-1
+        ).values # (B,Hp,Wp-1,K,K)
 
-            vt_nb_pseudomin = torch.min(
-                torch.where(vt_neighbors > eps, vt_neighbors, torch.inf),
-                dim=-1
-            ).values # (B,Hp-1,Wp,K,K)
+        vt_nb_pseudomin = torch.min(
+            torch.where(vt_neighbors > eps, vt_neighbors, torch.inf),
+            dim=-1
+        ).values # (B,Hp-1,Wp,K,K)
 
-            disprop_factor = 6.0
-            max_conti_size = 1.0
+        disprop_factor = 6.0
+        max_conti_size = 1.0
 
-            horiz_disprop = (
-                (horiz_size >= hz_nb_pseudomin*disprop_factor) |
-                (horiz_size > max_conti_size)
-            ) # (B,Hp,Wp-1,K,K)
+        horiz_disprop = (
+            (horiz_size >= hz_nb_pseudomin*disprop_factor) |
+            (horiz_size > max_conti_size)
+        ) # (B,Hp,Wp-1,K,K)
 
-            verti_disprop = (
-                (verti_size >= vt_nb_pseudomin*disprop_factor) |
-                (verti_size > max_conti_size)
-            ) # (B,Hp-1,Wp,K,K)
+        verti_disprop = (
+            (verti_size >= vt_nb_pseudomin*disprop_factor) |
+            (verti_size > max_conti_size)
+        ) # (B,Hp-1,Wp,K,K)
 
-            horiz &= ~horiz_disprop
-            verti &= ~verti_disprop
+        horiz &= ~horiz_disprop
+        verti &= ~verti_disprop
 
         # disproportionate edges removal end ----------------------
 

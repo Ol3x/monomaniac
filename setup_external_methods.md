@@ -58,10 +58,10 @@ external_repos/MDA/checkpoints/MDA/DA3_MOG_Sky_LogL2.ckpt
 
 ## Pixel-Perfect-Depth
 
-Download the MoGe2-based Pixel-Perfect-Depth checkpoint from the [official model release](https://drive.google.com/file/d/1tabmcsbRVDKDfmO4KU1vOjurzN-wp0HV/view?usp=sharing) and save it as:
+Download the MoGe-2-based Pixel-Perfect-Depth checkpoint from the [official model release](https://drive.google.com/file/d/1tabmcsbRVDKDfmO4KU1vOjurzN-wp0HV/view?usp=sharing) and save it as:
 
 ```text
 checkpoints/ppd_with_moge2.pt
 ```
 
-Pixel-Perfect-Depth additionally uses the MoGe 2 checkpoint, which is downloaded in the MoGe 2 setup above.
+Pixel-Perfect-Depth additionally uses the MoGe-2 checkpoint, which is downloaded in the MoGe-2 setup above.
