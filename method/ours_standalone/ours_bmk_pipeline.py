@@ -14,7 +14,7 @@ from network.dav3_with_rays import DAV3WithRays
 class OursStandaloneBenchmarkPipeline(BenchmarkPipeline):
     def __init__(
         self,
-        ds_path : Path,
+        ds_path : Path | None,
         tree_depth : int,
         tree_width : int,
         Hn : int,
@@ -38,22 +38,23 @@ class OursStandaloneBenchmarkPipeline(BenchmarkPipeline):
     ):
         super().__init__(boundary_metrics = boundary_metrics)
         self.method_name = "ours_standalone"
-        self.dataset = OursBmkDataset(
-            ds_path=ds_path,
-            tree_depth=tree_depth,
-            tree_width=tree_width,
-            Hn=Hn,
-            Wn=Wn,
-        )
-        self.loader = DataLoader(
-            dataset = self.dataset,
-            batch_size = batch_size,
-            num_workers = num_workers,
-            pin_memory = True,
-            drop_last = False,
-            prefetch_factor = None,
-            shuffle=False,
-        )
+        if ds_path is not None:
+            self.dataset = OursBmkDataset(
+                ds_path=ds_path,
+                tree_depth=tree_depth,
+                tree_width=tree_width,
+                Hn=Hn,
+                Wn=Wn,
+            )
+            self.loader = DataLoader(
+                dataset = self.dataset,
+                batch_size = batch_size,
+                num_workers = num_workers,
+                pin_memory = True,
+                drop_last = False,
+                prefetch_factor = None,
+                shuffle=False,
+            )
 
         if backbone.startswith("dinov3_"):
             self.backbone = DinoV3WithRays(

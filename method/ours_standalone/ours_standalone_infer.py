@@ -4,9 +4,13 @@ from pathlib import Path
 import argparse
 import json
 
+import cv2
+import matplotlib.pyplot as plt
 import numpy as np
 import polyscope as ps
 import torch
+
+from utils.depth_to_viz import depth_to_viz
 
 import method.ours_standalone.ours_standalone_config as cfg
 
@@ -19,16 +23,8 @@ from method.ours_standalone.ours_bmk_pipeline import (
 def infer_ours_standalone(
     sample_path : Path,
 ):
-    files_dir = next(
-        parent
-        for parent in sample_path.parents
-        if parent.name == "files"
-    )
-
-    ds_path = files_dir.parent
-
     pipeline = OursStandaloneBenchmarkPipeline(
-        ds_path           = ds_path,
+        ds_path           = None,
         tree_depth        = cfg.tree_depth,
         tree_width        = cfg.tree_width,
         Hn                = cfg.Hn,
@@ -51,16 +47,37 @@ def infer_ours_standalone(
         boundary_metrics  = False,
     )
 
-    sample_path = sample_path.resolve()
+    with np.load(sample_path) as data:
+        img_orig = data["img"]
+        targ_e_depth = data["e_depth"]
+        rays_orig = data["rays"]
+        valid = data["valid"]
 
-    sample_idx = [
-        Path(path).resolve()
-        for path in pipeline.dataset.files
-    ].index(sample_path)
+    img_resized = cv2.resize(
+        img_orig,
+        (cfg.Wn, cfg.Hn),
+        interpolation=cv2.INTER_NEAREST,
+    )
 
-    sample = pipeline.dataset[
-        sample_idx
-    ]
+    rays_resized = cv2.resize(
+        rays_orig,
+        (cfg.Wn, cfg.Hn),
+        interpolation=cv2.INTER_LINEAR,
+    )
+    rays_resized /= np.linalg.norm(
+        rays_resized,
+        axis=-1,
+        keepdims=True,
+    )
+
+    sample = (
+        img_orig,
+        targ_e_depth,
+        rays_orig,
+        valid,
+        img_resized.transpose(2,0,1),
+        rays_resized.transpose(2,0,1),
+    )
 
     batch = tuple(
         torch.as_tensor(array)[None]
@@ -100,11 +117,29 @@ def infer_ours_standalone(
         rays_resized,
     )
 
-    point_map_resized, verts, faces = (
-        pipeline.head.infer_point_map_and_mesh(
-            features,
-            rays_resized,
-        )
+    (
+        point_map_resized,
+        verts,
+        faces,
+        e_depth_resized,
+        _,
+        _,
+        horiz,
+        verti,
+        pixel_inst,
+        horiz_pix,
+        verti_pix,
+    ) = pipeline.head.infer_point_map_and_mesh(
+        features,
+        rays_resized,
+        return_preds=True,
+    )
+
+    graph_nodes, graph_edges = pipeline.head.infer_graph(
+        horiz,
+        verti,
+        pixel_inst,
+        point_map_resized,
     )
 
     e_depth = torch.linalg.norm(
@@ -129,12 +164,20 @@ def infer_ours_standalone(
         e_depth[:,:,:,None] * rays_orig
     )
 
+    z_depth = point_map[...,2]
+
     return (
         point_map[0],
         verts[0],
         faces[0],
         rays_orig[0],
         img_orig[0],
+        z_depth[0],
+        pixel_inst[0],
+        horiz_pix[0],
+        verti_pix[0],
+        graph_nodes[0],
+        graph_edges[0],
     )
 
 def visualize(
@@ -143,12 +186,77 @@ def visualize(
     faces,
     rays,
     img,
+    z_depth,
+    pixel_inst,
+    horiz_pix,
+    verti_pix,
+    graph_nodes,
+    graph_edges,
 ):
+    depth_viz = depth_to_viz(
+        z_depth[None],
+        torch.ones_like(
+            z_depth[None],
+            dtype=torch.bool,
+        ),
+    )[0]
+
     point_map = point_map.cpu().numpy()
     verts = verts.cpu().numpy()
     faces = faces.cpu().numpy()
     rays = rays.cpu().numpy()
     img = img.cpu().numpy()
+
+    pixel_inst = pixel_inst.cpu().numpy()
+    horiz_pix = horiz_pix.cpu().numpy()
+    verti_pix = verti_pix.cpu().numpy()
+    graph_nodes = graph_nodes.cpu().numpy()
+    graph_edges = graph_edges.cpu().numpy()
+
+    Hd, Wd = img.shape[:2]
+
+    pixel_inst = cv2.resize(
+        pixel_inst.astype(np.int32),
+        (Wd, Hd),
+        interpolation=cv2.INTER_NEAREST,
+    )
+
+    colors = np.array(
+        [
+            [ 31, 119, 180],
+            [255, 127,  14],
+            [ 44, 160,  44],
+        ],
+        dtype=np.float32,
+    ) / 255.0
+
+    pixel_inst_viz = colors[pixel_inst]
+
+    horiz_pix = np.pad(
+        horiz_pix,
+        ((0,0), (0,1)),
+        constant_values=True,
+    )
+
+    horiz_pix_viz = cv2.resize(
+        horiz_pix.astype(np.float32),
+        (Wd, Hd),
+        interpolation=cv2.INTER_NEAREST,
+    )
+    horiz_pix_viz = 1.0 - horiz_pix_viz
+
+    verti_pix = np.pad(
+        verti_pix,
+        ((0,1), (0,0)),
+        constant_values=True,
+    )
+
+    verti_pix_viz = cv2.resize(
+        verti_pix.astype(np.float32),
+        (Wd, Hd),
+        interpolation=cv2.INTER_NEAREST,
+    )
+    verti_pix_viz = 1.0 - verti_pix_viz
 
     axis_nodes = np.array(
         [
@@ -202,11 +310,51 @@ def visualize(
         ]
     )
 
+    fig, axes = plt.subplots(
+        2,
+        3,
+        figsize=(18, 10),
+    )
+
+    fig.canvas.manager.set_window_title(
+        "MonoManiac predictions"
+    )
+
+    panels = [
+        ("RGB", img, None),
+        ("Depth", depth_viz, None),
+        ("Pixel instances", pixel_inst_viz, None),
+        ("Horizontal connectivity", horiz_pix_viz, "gray"),
+        ("Vertical connectivity", verti_pix_viz, "gray"),
+    ]
+
+    for ax, (title, array, cmap) in zip(
+        axes.flat,
+        panels,
+    ):
+        ax.imshow(
+            array,
+            cmap=cmap,
+            vmin=0.0 if cmap == "gray" else None,
+            vmax=1.0 if cmap == "gray" else None,
+        )
+        ax.set_title(title)
+        ax.axis("off")
+
+    axes.flat[-1].axis("off")
+
+    fig.tight_layout()
+
+    plt.show()
+
     ps.set_verbosity(0)
     ps.set_navigation_style("first_person")
     ps.set_up_dir("neg_y_up")
     ps.set_front_dir("z_front")
     ps.init()
+
+
+
     ps.set_ground_plane_mode("none")
 
     ps.register_point_cloud(
@@ -239,7 +387,7 @@ def visualize(
     ps_pmap = ps.register_point_cloud(
         name="point map",
         points=point_map.reshape(-1,3),
-        enabled=False,
+        enabled=True,
         radius=0.0005,
         point_render_mode="sphere",
         transparency=1.0,
@@ -258,6 +406,25 @@ def visualize(
         enabled=False,
         edge_width=0.4,
         transparency=1.0,
+    )
+
+    ps.register_point_cloud(
+        name="graph nodes",
+        points=graph_nodes,
+        enabled=False,
+        radius=0.0003,
+        point_render_mode="sphere",
+        color=np.array([14,27,237]) / 255.0,
+        transparency=1.0,
+    )
+
+    ps.register_curve_network(
+        name="graph edges",
+        nodes=graph_nodes,
+        edges=graph_edges,
+        enabled=False,
+        radius=0.0001,
+        color=np.array([255,255,0]) / 255.0,
     )
 
     points = point_map.reshape(-1,3)
@@ -302,13 +469,21 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
-    point_map, verts, faces, rays, img = infer_ours_standalone(
+    (
+        point_map,
+        verts,
+        faces,
+        rays,
+        img,
+        z_depth,
+        pixel_inst,
+        horiz_pix,
+        verti_pix,
+        graph_nodes,
+        graph_edges,
+    ) = infer_ours_standalone(
         sample_path=args.sample_path,
     )
- 
-    print(f"point_map : {tuple(point_map.shape)}")
-    print(f"img       : {tuple(img.shape)}")
-    print(f"rays      : {tuple(rays.shape)}")
 
     assert point_map.shape == (
         img.shape[0],
@@ -334,14 +509,16 @@ if __name__ == "__main__":
         assert faces.min() >= 0
         assert faces.max() < verts.shape[0]
 
-    print(f"point_map : {tuple(point_map.shape)}")
-    print(f"verts     : {tuple(verts.shape)}")
-    print(f"faces     : {tuple(faces.shape)}")
-
     visualize(
         point_map,
         verts,
         faces,
         rays,
         img,
+        z_depth,
+        pixel_inst,
+        horiz_pix,
+        verti_pix,
+        graph_nodes,
+        graph_edges,
     )

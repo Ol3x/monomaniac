@@ -982,6 +982,8 @@ class PaINHead(nn.Module):
                 horiz,
                 verti,
                 inst,
+                horiz_pix,
+                verti_pix,
             )
         else:
             return point_map, verts, faces
