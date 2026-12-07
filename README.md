@@ -5,7 +5,7 @@ Official implementation of **MonoManiac**, a monocular metric depth estimation m
 MonoManiac can be used either as a standalone monocular depth estimator or as an enhancer for the predictions of an existing monocular depth regressor.
 
 **Paper:** [arXiv](ARXIV_URL)
-**Project page:** [MonoManiac](PROJECT_PAGE_URL)
+**Project page:** [MonoManiac](https://ol3x.github.io/monomaniac/)
 
 ### VRAM Requirements
 
