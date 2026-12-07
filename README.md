@@ -9,7 +9,7 @@ MonoManiac can be used either as a standalone monocular depth estimator or as an
 
 ### VRAM Requirements
 
-For the inference 3D demos, we recommend a CUDA GPU with at least 10 GB of VRAM for MonoManiac-Standalone and 12 GB for the MoGe2-based MonoManiac-Enhancer, including the visualization GUI.
+For the inference 3D demos, we recommend a CUDA GPU with at least 10 GB of VRAM for MonoManiac-Standalone and 12 GB for the MoGe-2-based MonoManiac-Enhancer, including the visualization GUI.
 
 For metric 3D point map prediction in a typical inference setting, such as `experiments/benchmark_03.py`, we recommend at least 4 GB of VRAM for MonoManiac-Standalone and 6 GB for MonoManiac-Enhancer. Additional VRAM and runtime details are reported in Table 3 of the paper.
 
@@ -25,7 +25,7 @@ cd monomaniac
 We recommend using [Mamba](https://mamba.readthedocs.io/) to create the environment.
 
 ```bash
-mamba env create -f environment.yml
+mamba env create -f environment.yml -y
 mamba activate monomaniac
 ```
 
@@ -63,18 +63,52 @@ Download one of the example archives:
 
 ```bash
 wget https://github.com/Ol3x/monomaniac/releases/latest/download/wmgstereo_example_00.zip
+```
+
+```bash
 wget https://github.com/Ol3x/monomaniac/releases/latest/download/nyuv2_example_00.zip
+```
+
+```bash
 wget https://github.com/Ol3x/monomaniac/releases/latest/download/nyuv2_example_01.zip
+```
+
+```bash
 wget https://github.com/Ol3x/monomaniac/releases/latest/download/nyuv2_example_02.zip
+```
+
+```bash
 wget https://github.com/Ol3x/monomaniac/releases/latest/download/ibims1_example_00.zip
+```
+
+```bash
 wget https://github.com/Ol3x/monomaniac/releases/latest/download/diode_example_00.zip
 ```
 
-Extract the downloaded archive into `release_examples/`. For example:
+Extract the downloaded archive into `release_examples/`. Run one of:
 
 ```bash
-unzip wmgstereo_example_00.zip -d release_examples/
-rm wmgstereo_example_00.zip
+unzip wmgstereo_example_00.zip -d release_examples/ && rm wmgstereo_example_00.zip
+```
+
+```bash
+unzip nyuv2_example_00.zip -d release_examples/ && rm nyuv2_example_00.zip
+```
+
+```bash
+unzip nyuv2_example_01.zip -d release_examples/ && rm nyuv2_example_01.zip
+```
+
+```bash
+unzip nyuv2_example_02.zip -d release_examples/ && rm nyuv2_example_02.zip
+```
+
+```bash
+unzip ibims1_example_00.zip -d release_examples/ && rm ibims1_example_00.zip
+```
+
+```bash
+unzip diode_example_00.zip -d release_examples/ && rm diode_example_00.zip
 ```
 
 Then run one of:
@@ -82,19 +116,24 @@ Then run one of:
 ```bash
 python -m method.ours_standalone.ours_standalone_infer \
     -s release_examples/wmgstereo_example_00.npz
-
+```
+```bash
 python -m method.ours_standalone.ours_standalone_infer \
     -s release_examples/nyuv2_example_00.npz
-
+```
+```bash
 python -m method.ours_standalone.ours_standalone_infer \
     -s release_examples/nyuv2_example_01.npz
-
+```
+```bash
 python -m method.ours_standalone.ours_standalone_infer \
     -s release_examples/nyuv2_example_02.npz
-
+```
+```bash
 python -m method.ours_standalone.ours_standalone_infer \
     -s release_examples/ibims1_example_00.npz
-
+```
+```bash
 python -m method.ours_standalone.ours_standalone_infer \
     -s release_examples/diode_example_00.npz
 ```
@@ -121,23 +160,28 @@ Then run one of:
 python -m method.ours_enhancer.ours_enhancer_infer \
     -s release_examples/wmgstereo_example_00.npz \
     -r moge2
-
+```
+```bash
 python -m method.ours_enhancer.ours_enhancer_infer \
     -s release_examples/nyuv2_example_00.npz \
     -r moge2
-
+```
+```bash
 python -m method.ours_enhancer.ours_enhancer_infer \
     -s release_examples/nyuv2_example_01.npz \
     -r moge2
-
+```
+```bash
 python -m method.ours_enhancer.ours_enhancer_infer \
     -s release_examples/nyuv2_example_02.npz \
     -r moge2
-
+```
+```bash
 python -m method.ours_enhancer.ours_enhancer_infer \
     -s release_examples/ibims1_example_00.npz \
     -r moge2
-
+```
+```bash
 python -m method.ours_enhancer.ours_enhancer_infer \
     -s release_examples/diode_example_00.npz \
     -r moge2
@@ -159,7 +203,7 @@ TODO
 
 ### Acknowledgments
 
-MonoManiac uses [DINOv3](https://github.com/facebookresearch/dinov3) as its image backbone.
+MonoManiac uses the [DINOv3](https://github.com/facebookresearch/dinov3) ViT architecture and pretrained weights for initialization.
 
 The enhancer framework is designed to operate on the predictions of monocular depth regressors. The repository includes integrations and evaluation scripts for [MoGe-2](https://github.com/microsoft/MoGe), [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3), and [Depth Pro](https://github.com/apple/ml-depth-pro).
 
