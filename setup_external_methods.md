@@ -2,9 +2,19 @@
 
 The source code for the external methods used in our experiments is included under `external_repos/`. Model weights are not included and must be downloaded separately from the corresponding official sources.
 
+## MoGe 2
+
+Download the **MoGe-2 ViT-L** checkpoint from the [official MoGe model release](https://huggingface.co/Ruicheng/moge-2-vitl-normal). Save it as:
+
+```text
+checkpoints/moge2.pt
+```
+
 ## DINOv3
 
-Our default standalone model uses the **DINOv3 ViT-H+/16** backbone. Obtain access to the pretrained DINOv3 weights by following the instructions in the [official DINOv3 repository](https://github.com/facebookresearch/dinov3).
+The pretrained **DINOv3 ViT-H+/16** checkpoint is required only to reproduce MonoManiac training. It is not required for standalone or enhancer inference with the released `monomaniac.pt` checkpoint.
+
+For training, obtain access to the pretrained DINOv3 weights by following the instructions in the [official DINOv3 repository](https://github.com/facebookresearch/dinov3).
 
 After downloading the ViT-H+/16 checkpoint, place it at:
 
@@ -31,14 +41,6 @@ source external_repos/ml-depth-pro/get_pretrained_models.sh
 ```
 
 This downloads the checkpoint to `checkpoints/depth_pro.pt`.
-
-## MoGe 2
-
-Download the **MoGe-2 ViT-L** checkpoint from the [official MoGe model release](https://huggingface.co/Ruicheng/moge-2-vitl-normal). Save it as:
-
-```text
-checkpoints/moge2.pt
-```
 
 ## Depth Anything 3
 

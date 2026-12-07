@@ -14,8 +14,10 @@ __pycache__/
 /logs_pain_old
 /logs_archive
 /logs_best
-/checkpoints
+/checkpoints/*
+!/checkpoints/.gitkeep
 graal.txt
 tmp.py
 external_repos/**/checkpoints/
-release_examples/
+release_examples/*
+!release_examples/.gitkeep

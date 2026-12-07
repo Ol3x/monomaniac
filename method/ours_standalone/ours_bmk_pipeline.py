@@ -59,7 +59,7 @@ class OursStandaloneBenchmarkPipeline(BenchmarkPipeline):
         if backbone.startswith("dinov3_"):
             self.backbone = DinoV3WithRays(
                 repo_dir=dino_repo_dir,
-                ckpt_path=dino_ckpt_path,
+                ckpt_path=None,
                 variant=backbone,
             )
 

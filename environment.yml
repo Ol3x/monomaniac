@@ -35,7 +35,6 @@ dependencies:
     - cycler==0.12.1
     - cyclopts==4.18.0
     - debugpy==1.8.21
-    - decorator==4.4.2
     - docstring_parser==0.18.0
     - einops==0.8.2
     - evo==1.38.1
@@ -55,8 +54,6 @@ dependencies:
     - huggingface_hub==1.30.0
     - idna==3.18
     - imageio-ffmpeg==0.6.0
-    - ipykernel==7.3.0
-    - ipython==9.14.1
     - ipython_pygments_lexers==1.1.1
     - jedi==0.20.0
     - joblib==1.6.0
@@ -132,8 +129,8 @@ dependencies:
     - trimesh==4.12.2
     - typing_extensions==4.16.0
     - urllib3==2.7.0
-    - utils3d==0.0.2
-    - utils3d_moge==1.7
+    - git+https://github.com/EasternJournalist/utils3d.git@c5daf6f6c244d251f252102d09e9b7bcef791a38
+    - utils3d_moge @ git+https://github.com/EasternJournalist/utils3d-moge.git@62f09d58509485564e24d5d9f6aac9ee9ebc0c37
     - vtk==9.6.2
     - wcwidth==0.8.1
     - webdataset==1.0.2

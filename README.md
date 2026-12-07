@@ -7,6 +7,12 @@ MonoManiac can be used either as a standalone monocular depth estimator or as an
 **Paper:** [arXiv](ARXIV_URL)
 **Project page:** [MonoManiac](PROJECT_PAGE_URL)
 
+### VRAM Requirements
+
+For the inference 3D demos, we recommend a CUDA GPU with at least 10 GB of VRAM for MonoManiac-Standalone and 12 GB for the MoGe2-based MonoManiac-Enhancer, including the visualization GUI.
+
+For metric 3D point map prediction in a typical inference setting, such as `experiments/benchmark_03.py`, we recommend at least 4 GB of VRAM for MonoManiac-Standalone and 6 GB for MonoManiac-Enhancer. Additional VRAM and runtime details are reported in Table 3 of the paper.
+
 ### Installation & Environment setup
 
 Clone the repository with its submodules:
@@ -23,13 +29,9 @@ mamba env create -f environment.yml
 mamba activate monomaniac
 ```
 
-Install PyTorch separately using the command appropriate for your GPU from the [official PyTorch installation guide](https://pytorch.org/get-started/locally/).
+The environment installs PyTorch automatically through its dependencies. If you need a specific PyTorch/CUDA configuration, install or replace PyTorch afterward using the [official PyTorch installation guide](https://pytorch.org/get-started/locally/).
 
 The code was tested with Python 3.13 and PyTorch 2.12. The remaining dependencies and their versions are specified in `environment.yml`.
-
-For the inference demos, we recommend a CUDA GPU with at least 10 GB of VRAM for MonoManiac-Standalone and 12 GB for the MoGe2-based MonoManiac-Enhancer, including the visualization GUI.
-
-For metric 3D point map prediction in a typical inference setting, such as `experiments/benchmark_03.py`, we recommend at least 4 GB of VRAM for MonoManiac-Standalone and 6 GB for MonoManiac-Enhancer. Additional VRAM and runtime details are reported in Table 3 of the paper.
 
 ### External repositories
 
@@ -49,39 +51,30 @@ external_repos/repo_paths.py
 
 #### MonoManiac-Standalone Demo
 
-Download the required checkpoints:
+Download the MonoManiac checkpoint and place it in `checkpoints/`:
 
-- `monomaniac.pt`: [MonoManiac checkpoint](https://huggingface.co/AlexandreOlech/monomaniac)
-- `dinov3_vith16plus.pth`: download the official DINOv3 ViT-H+/16 weights from the [DINOv3 repository](https://github.com/facebookresearch/dinov3).
-
-Place them in:
-
-```text
-checkpoints/
-├── dinov3_vith16plus.pth
-└── monomaniac.pt
+```bash
+wget \
+  -O checkpoints/monomaniac.pt \
+  https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/monomaniac.pt
 ```
 
-Download one of the example `.zip` files from the repository's **Releases** page:
+Download one of the example archives:
 
-- `wmgstereo_example_00.zip`
-- `nyuv2_example_00.zip`
-- `nyuv2_example_01.zip`
-- `nyuv2_example_02.zip`
-- `ibims1_example_00.zip`
-- `diode_example_00.zip`
-
-Extract the example archive into:
-
-```text
-release_examples/
+```bash
+wget https://github.com/Ol3x/monomaniac/releases/latest/download/wmgstereo_example_00.zip
+wget https://github.com/Ol3x/monomaniac/releases/latest/download/nyuv2_example_00.zip
+wget https://github.com/Ol3x/monomaniac/releases/latest/download/nyuv2_example_01.zip
+wget https://github.com/Ol3x/monomaniac/releases/latest/download/nyuv2_example_02.zip
+wget https://github.com/Ol3x/monomaniac/releases/latest/download/ibims1_example_00.zip
+wget https://github.com/Ol3x/monomaniac/releases/latest/download/diode_example_00.zip
 ```
 
-For example:
+Extract the downloaded archive into `release_examples/`. For example:
 
-```text
-release_examples/
-└── diode_example_00.npz
+```bash
+unzip wmgstereo_example_00.zip -d release_examples/
+rm wmgstereo_example_00.zip
 ```
 
 Then run one of:
@@ -118,7 +111,6 @@ For the MoGe-2 enhancer demo, download the official MoGe-2 ViT-L checkpoint with
 
 ```text
 checkpoints/
-├── dinov3_vith16plus.pth
 ├── moge2.pt
 └── monomaniac.pt
 ```
