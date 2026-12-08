@@ -4,8 +4,14 @@ Official implementation of **MonoManiac**, a monocular metric depth estimation m
 
 MonoManiac can be used either as a standalone monocular depth estimator or as an enhancer for the predictions of an existing monocular depth regressor.
 
-**Paper:** [arXiv](https://arxiv.org/abs/2612.11021)
-**Project page:** [MonoManiac](https://ol3x.github.io/monomaniac/)
+<p>
+  <a href="https://arxiv.org/abs/2612.11021">
+    <img src="https://img.shields.io/badge/arXiv-2612.11021-b31b1b.svg" alt="arXiv">
+  </a>
+  <a href="https://ol3x.github.io/monomaniac/">
+    <img src="https://img.shields.io/badge/Project-Page-blue.svg" alt="Project Page">
+  </a>
+</p>
 
 ### VRAM Requirements
 
@@ -39,12 +45,6 @@ MonoManiac relies on several external repositories included as Git submodules. I
 
 ```bash
 git submodule update --init --recursive
-```
-
-The paths to these repositories are defined in:
-
-```text
-external_repos/repo_paths.py
 ```
 
 ### Quick inference demo + 3D visualization
