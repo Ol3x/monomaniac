@@ -4,7 +4,7 @@ Official implementation of **MonoManiac**, a monocular metric depth estimation m
 
 MonoManiac can be used either as a standalone monocular depth estimator or as an enhancer for the predictions of an existing monocular depth regressor.
 
-**Paper:** [arXiv](ARXIV_URL)
+**Paper:** [arXiv](https://arxiv.org/abs/2612.11021)
 **Project page:** [MonoManiac](https://ol3x.github.io/monomaniac/)
 
 ### VRAM Requirements
@@ -198,7 +198,14 @@ For full instructions on dataset preparation, training, benchmarks, and reproduc
 If you find MonoManiac useful in your research, please cite:
 
 ```bibtex
-TODO
+@misc{olech2026monomaniac,
+  title={MonoManiac: A Discriminative Method for Flying-Pixel-Free Monocular Metric Geometry Estimation Without Compromising Surface Smoothness},
+  author={Olech, Alexandre and Velasco-Forero, Santiago and Deschaud, Jean-Emmanuel},
+  year={2026},
+  eprint={2612.11021},
+  archivePrefix={arXiv},
+  primaryClass={cs.CV}
+}
 ```
 
 ### Acknowledgments
