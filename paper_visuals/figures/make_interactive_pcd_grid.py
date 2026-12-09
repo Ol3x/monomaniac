@@ -5,6 +5,7 @@ import gzip
 import json
 import re
 import shutil
+import struct
 from pathlib import Path
 
 import numpy as np
@@ -858,13 +859,13 @@ def build_row(
                 "positions": np.round(
                     points.reshape(-1),
                     decimals=5,
-                ).tolist(),
+                ),
                 "colors": colors.reshape(
                     -1
-                ).tolist(),
+                ),
                 "normal_colors": normal_colors.reshape(
                     -1
-                ).tolist(),
+                ),
                 "source": source[
                     "path"
                 ].name,
@@ -976,23 +977,26 @@ def build_row(
     return row
 
 
-def write_gzip_json(
-    path: Path,
-    data,
-):
-    encoded = json.dumps(
-        data,
-        separators=(",", ":"),
-    ).encode("utf-8")
-
-    with gzip.open(
-        path,
-        "wb",
-        compresslevel=6,
-    ) as file:
-        file.write(
-            encoded
-        )
+def write_binary_row(path: Path, row):
+    metadata = {k: v for k, v in row.items() if k != "clouds"}
+    metadata["clouds"] = {}
+    chunks = []
+    for key, cloud in row["clouds"].items():
+        p = np.asarray(cloud["positions"], dtype="<f4").reshape(-1, 3)
+        c = np.asarray(cloud["colors"], dtype=np.uint8).reshape(-1, 3)
+        n = np.asarray(cloud["normal_colors"], dtype=np.uint8).reshape(-1, 3)
+        bits = p.T.copy().view("<u4")
+        delta = bits.copy()
+        delta[:, 1:] = bits[:, 1:] - bits[:, :-1]
+        chunks.extend((delta.view(np.uint8).reshape(-1, 4).T.tobytes(),
+                       c.T.tobytes(), n.T.tobytes()))
+        metadata["clouds"][key] = {"count": len(p), "source": cloud["source"]}
+    header = json.dumps(metadata, separators=(",", ":")).encode("utf-8")
+    with gzip.open(path, "wb", compresslevel=6) as file:
+        file.write(struct.pack("<I", len(header)))
+        file.write(header)
+        for chunk in chunks:
+            file.write(chunk)
 
 
 def make_html(
@@ -1974,40 +1978,42 @@ def make_html(
       }
     }
 
-    async function readGzipJson(
-      url
-    ) {
-      const response =
-        await fetch(url);
-
-      if (!response.ok) {
-        throw new Error(
-          `${response.status} ${response.statusText}`
-        );
+    async function readBinaryRow(url) {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
+      const buffer = await new Response(stream).arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      const headerLength = new DataView(buffer).getUint32(0, true);
+      const row = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
+      let offset = 4 + headerLength;
+      for (const cloud of Object.values(row.clouds)) {
+        const n = cloud.count;
+        const m = 3 * n;
+        if (offset + 18 * n > bytes.length) throw new Error("Truncated cloud");
+        const positions = new Float32Array(m);
+        const bits = new Uint32Array(positions.buffer);
+        const colors = new Uint8Array(m);
+        const normals = new Uint8Array(m);
+        for (let axis = 0; axis < 3; axis++) {
+          let previous = 0;
+          for (let i = 0; i < n; i++) {
+            const j = axis * n + i;
+            const delta = (bytes[offset + j] | (bytes[offset + m + j] << 8) |
+              (bytes[offset + 2*m + j] << 16) | (bytes[offset + 3*m + j] << 24)) >>> 0;
+            previous = (previous + delta) >>> 0;
+            bits[3*i + axis] = previous;
+            colors[3*i + axis] = bytes[offset + 4*m + j];
+            normals[3*i + axis] = bytes[offset + 5*m + j];
+          }
+        }
+        offset += 6*m;
+        cloud.positions = positions;
+        cloud.colors = colors;
+        cloud.normal_colors = normals;
       }
-
-      if (
-        typeof DecompressionStream ===
-        "undefined"
-      ) {
-        throw new Error(
-          "This browser does not support DecompressionStream."
-        );
-      }
-
-      const stream =
-        response.body.pipeThrough(
-          new DecompressionStream("gzip")
-        );
-
-      const text =
-        await new Response(
-          stream
-        ).text();
-
-      return JSON.parse(
-        text
-      );
+      if (offset !== bytes.length) throw new Error("Invalid binary row length");
+      return row;
     }
 
     function createCameraState(
@@ -2180,20 +2186,11 @@ def make_html(
       const geometry =
         new THREE.BufferGeometry();
 
-      const positions =
-        new Float32Array(
-          cloud.positions
-        );
+      const positions = cloud.positions;
 
-      const colorBytes =
-        new Uint8Array(
-          cloud.colors
-        );
+      const colorBytes = cloud.colors;
 
-      const normalColorBytes =
-        new Uint8Array(
-          cloud.normal_colors
-        );
+      const normalColorBytes = cloud.normal_colors;
 
       geometry.setAttribute(
         "position",
@@ -2358,7 +2355,7 @@ def make_html(
 
       try {
         const row =
-          await readGzipJson(
+          await readBinaryRow(
             ROWS[rowIndex].file
           );
 
@@ -2442,6 +2439,15 @@ def make_html(
         updateCamera(
           state
         );
+
+        // Preload the remaining scenes in the background.
+        if (rowIndex === 0) {
+          setTimeout(async () => {
+            for (let i = 1; i < ROWS.length; i++) {
+              await loadRow(i);
+            }
+          }, 100);
+        }
       }
       catch (error) {
         console.error(
@@ -3191,7 +3197,7 @@ def main():
         )
 
         row_filename = (
-            f"row_{row_idx:03d}.json.gz"
+            f"row_{row_idx:03d}.bin.gz"
         )
 
         row_path = (
@@ -3199,7 +3205,7 @@ def main():
             / row_filename
         )
 
-        write_gzip_json(
+        write_binary_row(
             row_path,
             row,
         )

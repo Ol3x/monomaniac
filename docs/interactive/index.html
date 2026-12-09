@@ -486,7 +486,7 @@
       "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
     const METHODS = [{"key": "ours_standalone", "label": "OursStandalone"}, {"key": "ours_enhancer_moge2", "label": "OursEnhancer (MoGe2)"}, {"key": "moge2", "label": "MoGe2"}, {"key": "mda", "label": "MDA"}, {"key": "ppd", "label": "PPD"}, {"key": "ours_enhancer_depth_pro", "label": "OursEnhancer (DepthPro)"}, {"key": "depth_pro", "label": "DepthPro"}, {"key": "ours_enhancer_dav3", "label": "OursEnhancer (DAV3)"}, {"key": "dav3", "label": "DAV3"}, {"key": "dav2", "label": "DAV2"}];
-    const ROWS = [{"dataset": "DIODE-Indoor", "sample_idx": 51, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_000.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_000.json.gz"}, {"dataset": "WMGStereo-Indoor", "sample_idx": 81, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_001.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_001.json.gz"}, {"dataset": "WMGStereo-Indoor", "sample_idx": 15, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_002.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_002.json.gz"}, {"dataset": "iBims-1", "sample_idx": 60, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_003.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_003.json.gz"}, {"dataset": "NYU-Depth-V2", "sample_idx": 18, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_004.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_004.json.gz"}, {"dataset": "NYU-Depth-V2", "sample_idx": 97, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_005.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_005.json.gz"}];
+    const ROWS = [{"dataset": "DIODE-Indoor", "sample_idx": 51, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_000.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_000.bin.gz"}, {"dataset": "WMGStereo-Indoor", "sample_idx": 81, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_001.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_001.bin.gz"}, {"dataset": "WMGStereo-Indoor", "sample_idx": 15, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_002.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_002.bin.gz"}, {"dataset": "iBims-1", "sample_idx": 60, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_003.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_003.bin.gz"}, {"dataset": "NYU-Depth-V2", "sample_idx": 18, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_004.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_004.bin.gz"}, {"dataset": "NYU-Depth-V2", "sample_idx": 97, "input_file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/input_005.png", "file": "https://huggingface.co/AlexandreOlech/monomaniac/resolve/main/interactive_pcd_grid/data/row_005.bin.gz"}];
 
     const canvas =
       document.getElementById("three-canvas");
@@ -960,40 +960,42 @@
       }
     }
 
-    async function readGzipJson(
-      url
-    ) {
-      const response =
-        await fetch(url);
-
-      if (!response.ok) {
-        throw new Error(
-          `${response.status} ${response.statusText}`
-        );
+    async function readBinaryRow(url) {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
+      const buffer = await new Response(stream).arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      const headerLength = new DataView(buffer).getUint32(0, true);
+      const row = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
+      let offset = 4 + headerLength;
+      for (const cloud of Object.values(row.clouds)) {
+        const n = cloud.count;
+        const m = 3 * n;
+        if (offset + 18 * n > bytes.length) throw new Error("Truncated cloud");
+        const positions = new Float32Array(m);
+        const bits = new Uint32Array(positions.buffer);
+        const colors = new Uint8Array(m);
+        const normals = new Uint8Array(m);
+        for (let axis = 0; axis < 3; axis++) {
+          let previous = 0;
+          for (let i = 0; i < n; i++) {
+            const j = axis * n + i;
+            const delta = (bytes[offset + j] | (bytes[offset + m + j] << 8) |
+              (bytes[offset + 2*m + j] << 16) | (bytes[offset + 3*m + j] << 24)) >>> 0;
+            previous = (previous + delta) >>> 0;
+            bits[3*i + axis] = previous;
+            colors[3*i + axis] = bytes[offset + 4*m + j];
+            normals[3*i + axis] = bytes[offset + 5*m + j];
+          }
+        }
+        offset += 6*m;
+        cloud.positions = positions;
+        cloud.colors = colors;
+        cloud.normal_colors = normals;
       }
-
-      if (
-        typeof DecompressionStream ===
-        "undefined"
-      ) {
-        throw new Error(
-          "This browser does not support DecompressionStream."
-        );
-      }
-
-      const stream =
-        response.body.pipeThrough(
-          new DecompressionStream("gzip")
-        );
-
-      const text =
-        await new Response(
-          stream
-        ).text();
-
-      return JSON.parse(
-        text
-      );
+      if (offset !== bytes.length) throw new Error("Invalid binary row length");
+      return row;
     }
 
     function createCameraState(
@@ -1166,20 +1168,11 @@
       const geometry =
         new THREE.BufferGeometry();
 
-      const positions =
-        new Float32Array(
-          cloud.positions
-        );
+      const positions = cloud.positions;
 
-      const colorBytes =
-        new Uint8Array(
-          cloud.colors
-        );
+      const colorBytes = cloud.colors;
 
-      const normalColorBytes =
-        new Uint8Array(
-          cloud.normal_colors
-        );
+      const normalColorBytes = cloud.normal_colors;
 
       geometry.setAttribute(
         "position",
@@ -1344,7 +1337,7 @@
 
       try {
         const row =
-          await readGzipJson(
+          await readBinaryRow(
             ROWS[rowIndex].file
           );
 
@@ -1428,6 +1421,15 @@
         updateCamera(
           state
         );
+
+        // Preload the remaining scenes in the background.
+        if (rowIndex === 0) {
+          setTimeout(async () => {
+            for (let i = 1; i < ROWS.length; i++) {
+              await loadRow(i);
+            }
+          }, 100);
+        }
       }
       catch (error) {
         console.error(
