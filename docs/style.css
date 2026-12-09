@@ -134,8 +134,8 @@ pre {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 2.2 / 1;
-  min-height: 620px;
+  aspect-ratio: 2.4 / 1;
+  min-height: 520px;
   border: 0;
   background: #ffffff;
 }
