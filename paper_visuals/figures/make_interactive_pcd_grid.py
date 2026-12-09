@@ -1479,20 +1479,14 @@ def make_html(
         <div class="interaction-hint">
           <span class="interaction-symbol">↻</span>
           <span>
-            <strong>Drag to rotate</strong>
-            <span class="interaction-description">
-              Explore different viewpoints
-            </span>
+            <strong>Click and drag a point cloud to rotate</strong>
           </span>
         </div>
 
         <div class="interaction-hint">
           <span class="interaction-symbol">🔍</span>
           <span>
-            <strong>Scroll to zoom</strong>
-            <span class="interaction-description">
-              Inspect fine geometric details
-            </span>
+            <strong>Scroll on a point cloud to zoom</strong>
           </span>
         </div>
       </div>
