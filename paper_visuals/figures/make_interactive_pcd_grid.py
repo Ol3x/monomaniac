@@ -1050,7 +1050,7 @@ def make_html(
       width: 100%;
       max-width: 1800px;
       margin: 0 auto;
-      padding: 8px 24px 48px;
+      padding: 8px 24px 0;
     }
 
     .title {
@@ -1260,7 +1260,7 @@ def make_html(
 
     .sample-section {
       min-width: 0;
-      padding-bottom: 24px;
+      padding-bottom: 0;
     }
 
     .sample-section[hidden] {
@@ -1458,10 +1458,6 @@ def make_html(
   <canvas id="three-canvas"></canvas>
 
   <div id="page">
-    <div class="scene-selection-heading">
-      <h2>Interactive visualization: point clouds reconstructed from depth predictions</h2>
-    </div>
-
     <div class="scene-selection-box">
       <div class="control-row">
         <div class="scene-selection-label">
