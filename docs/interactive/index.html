@@ -27,7 +27,7 @@
     }
 
     body {
-      overflow-x: hidden;
+      overflow: hidden;
     }
 
     #page {
@@ -86,27 +86,35 @@
 
     .scene-selection-label {
       display: block;
-      font-size: clamp(11px, 1.1vw, 14px);
+      flex: 0 0 120px;
+      font-size: 14px;
       font-weight: 700;
-      text-align: center;
+      text-align: left;
       color: #292d33;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
     }
 
     #sample-tabs {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
+      justify-content: flex-start;
       gap: 8px;
     }
 
     .interaction-guide {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 16px 40px;
-      padding: 14px 18px;
-      margin-bottom: 18px;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 12px;
+      margin-top: 16px;
       background: #f5f6f8;
       border: 1px solid #e1e4e8;
       border-radius: 6px;
@@ -118,6 +126,11 @@
       gap: 12px;
       font-size: 14px;
       color: #292d33;
+    }
+
+    .scene-selection-label,
+    .color-mode-label {
+      font-size: 14px;
     }
 
     .interaction-symbol {
@@ -181,22 +194,21 @@
 
     .color-mode-controls {
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 10px;
+      align-items: center;
+      gap: 12px;
       width: 100%;
-      margin-top: 16px;
-      padding: 12px;
-      background: #f5f6f8;
-      border: 1px solid #e1e4e8;
-      border-radius: 6px;
+    }
+
+    .color-mode-controls[hidden] {
+      display: none;
     }
 
     .color-mode-label {
       display: block;
-      font-size: clamp(11px, 1.1vw, 14px);
+      flex: 0 0 120px;
+      font-size: 14px;
       font-weight: 700;
-      text-align: center;
+      text-align: left;
       color: #292d33;
     }
 
@@ -210,15 +222,13 @@
 
     .color-mode-buttons {
       display: flex;
-      gap: 5px;
-      width: 100%;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .color-mode-controls .sample-tab {
-      flex: 1;
-      padding: 10px 4px;
-      font-size: clamp(10px, 1vw, 13px);
-      min-width: 0;
+      padding: 12px 20px;
+      font-size: 14px;
       text-align: center;
     }
 
@@ -435,42 +445,48 @@
 
   <div id="page">
     <div class="scene-selection-heading">
-      <h2>Interactive point cloud visualization</h2>
+      <h2>Interactive visualization: point clouds reconstructed from depth predictions</h2>
     </div>
 
     <div class="scene-selection-box">
-      <div class="scene-selection-label">
-        Select a scene
+      <div class="control-row">
+        <div class="scene-selection-label">
+          Select a scene
+        </div>
+
+        <nav
+          id="sample-tabs"
+          role="tablist"
+          aria-label="Select a scene"
+        ></nav>
       </div>
 
-      <nav
-        id="sample-tabs"
-        role="tablist"
-        aria-label="Select a scene"
-      ></nav>
+      <div id="color-controls-container"></div>
     </div>
 
-    <div class="interaction-guide">
-      <div class="interaction-hint">
-        <span class="interaction-symbol">↻</span>
-        <span>
-          <strong>Drag to rotate</strong>
-          <span class="interaction-description">
-            Explore different viewpoints
+    <template id="interaction-guide-template">
+      <div class="interaction-guide">
+        <div class="interaction-hint">
+          <span class="interaction-symbol">↻</span>
+          <span>
+            <strong>Drag to rotate</strong>
+            <span class="interaction-description">
+              Explore different viewpoints
+            </span>
           </span>
-        </span>
-      </div>
+        </div>
 
-      <div class="interaction-hint">
-        <span class="interaction-symbol">🔍</span>
-        <span>
-          <strong>Scroll to zoom</strong>
-          <span class="interaction-description">
-            Inspect fine geometric details
+        <div class="interaction-hint">
+          <span class="interaction-symbol">🔍</span>
+          <span>
+            <strong>Scroll to zoom</strong>
+            <span class="interaction-description">
+              Inspect fine geometric details
+            </span>
           </span>
-        </span>
+        </div>
       </div>
-    </div>
+    </template>
 
     <div id="grid"></div>
   </div>
@@ -549,6 +565,15 @@
         section.hidden =
           index !== rowIndex;
       }
+
+      document.querySelectorAll(
+        "#color-controls-container .color-mode-controls"
+      ).forEach(
+        controls => {
+          controls.hidden =
+            Number(controls.dataset.row) !== rowIndex;
+        }
+      );
 
       for (const [index, button] of tabButtons) {
         const active =
@@ -842,8 +867,21 @@
           inputCell.appendChild(inputImage);
           inputPanel.appendChild(inputCell);
 
-          // RGB / Normals controls below the input image.
-          inputPanel.appendChild(colorControls);
+          // RGB / Normals controls in the shared top box.
+          colorControls.dataset.row = rowIndex;
+          colorControls.hidden = true;
+
+          document.getElementById(
+            "color-controls-container"
+          ).appendChild(colorControls);
+
+          // Interaction guide below the input image.
+          const interactionGuide =
+            document.getElementById(
+              "interaction-guide-template"
+            ).content.cloneNode(true);
+
+          inputPanel.appendChild(interactionGuide);
 
           sampleGrid.appendChild(inputPanel);
 
