@@ -14,10 +14,6 @@
     <section class="hero">
       <h1>MonoManiac</h1>
 
-      <p class="subtitle">
-        A Discriminative Method for Flying-Pixel-Free Monocular Metric Geometry Estimation Without Compromising Surface Smoothness
-      </p>
-
       <p class="venue">
         ARXIV 2026 · PREPRINT
       </p>
@@ -39,28 +35,20 @@
       </div>
     </section>
 
-    <section>
-      <h2>Abstract</h2>
-
+    <section class="interactive-intro" id="interactive">
       <p>
-        MonoManiac is a monocular metric depth estimation method designed to produce flying-pixel-free estimations without compromising surface smoothness. It can be used either as a standalone monocular depth estimator or as an enhancer for the predictions of an existing monocular depth regressor.
+        We present MonoManiac, a framework for flying-pixel-free metric depth estimation that preserves surface smoothness.
+        From the same trained neural network, we derive two inference methods: a standalone depth estimator and a plug-and-play enhancer that provides anti-flying-pixel capabilities to any depth estimator, without fine-tuning, additional training, or method-specific configuration.
       </p>
-    </section>
 
-    <section>
-      <h2>Method</h2>
-
-      <p>
-        Method overview coming soon.
-      </p>
-    </section>
-
-    <section>
-      <h2>Results</h2>
-
-      <p>
-        Qualitative and quantitative results coming soon.
-      </p>
+      <div class="interactive-frame-container">
+        <iframe
+          class="interactive-frame"
+          src="interactive/?v=3"
+          title="Interactive point-cloud comparison"
+          loading="lazy"
+        ></iframe>
+      </div>
     </section>
 
     <section id="citation">
