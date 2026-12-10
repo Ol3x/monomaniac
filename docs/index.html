@@ -45,10 +45,9 @@
       <div class="interactive-frame-container">
         <iframe
           class="interactive-frame"
-          src="interactive/?v=5"
+          src="interactive/?v=6"
           title="Interactive point-cloud comparison"
           loading="lazy"
-          scrolling="no"
         ></iframe>
       </div>
     </section>
@@ -66,5 +65,52 @@
 }</code></pre>
     </section>
   </main>
+
+  <script>
+    const interactiveFrame =
+      document.querySelector(".interactive-frame");
+
+    let interactiveResizeObserver = null;
+
+    function observeInteractiveHeight() {
+      if (interactiveResizeObserver) {
+        interactiveResizeObserver.disconnect();
+      }
+
+      const page =
+        interactiveFrame.contentDocument?.getElementById("page");
+
+      if (!page) {
+        return;
+      }
+
+      function updateInteractiveHeight() {
+        const height =
+          Math.ceil(page.getBoundingClientRect().height);
+
+        if (height > 0) {
+          const value = `${height}px`;
+
+          if (interactiveFrame.style.height !== value) {
+            interactiveFrame.style.height = value;
+          }
+        }
+      }
+
+      interactiveResizeObserver =
+        new ResizeObserver(updateInteractiveHeight);
+
+      interactiveResizeObserver.observe(page);
+
+      updateInteractiveHeight();
+    }
+
+    interactiveFrame.addEventListener(
+      "load",
+      observeInteractiveHeight
+    );
+
+    observeInteractiveHeight();
+  </script>
 </body>
 </html>

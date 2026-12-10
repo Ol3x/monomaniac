@@ -1045,7 +1045,7 @@ def make_html(
     }
 
     body {
-      overflow: hidden;
+      overflow-x: hidden;
     }
 
     #page {
@@ -1170,6 +1170,34 @@ def make_html(
       margin-top: 3px;
       font-size: 12px;
       color: #666666;
+    }
+
+    .touch-instruction,
+    .touch-zoom-controls {
+      display: none;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .desktop-instruction {
+        display: none;
+      }
+
+      .touch-instruction {
+        display: inline;
+      }
+
+      .touch-zoom-controls {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .touch-zoom-controls .sample-tab {
+        min-width: 48px;
+        min-height: 44px;
+        padding: 6px 16px;
+        font-size: 20px;
+      }
     }
 
     .sample-tab {
@@ -1316,7 +1344,7 @@ def make_html(
       background: #ffffff;
       border-radius: 3px;
       cursor: grab;
-      touch-action: none;
+      touch-action: pan-y;
       user-select: none;
     }
 
@@ -1396,11 +1424,12 @@ def make_html(
     }
 
     #three-canvas {
-      position: fixed;
-      inset: 0;
+      position: absolute;
+      top: 0;
+      left: 0;
       z-index: 2;
       width: 100%;
-      height: 100%;
+      height: 1px;
       pointer-events: none;
     }
 
@@ -1412,18 +1441,16 @@ def make_html(
       z-index: 4;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 1100px) {
       #page {
-        padding: 20px 12px 32px;
-      }
-
-      #grid {
-        gap: 24px;
+        padding: 12px 12px 16px;
       }
 
       .sample-grid {
-        column-gap: 5px;
-        row-gap: 8px;
+        grid-template-columns:
+          repeat(3, minmax(0, 1fr));
+        column-gap: 10px;
+        row-gap: 14px;
       }
 
       .sample-label {
@@ -1431,28 +1458,87 @@ def make_html(
       }
 
       .method-header {
-        min-height: 32px;
-        font-size: 11px;
+        min-height: 44px;
+        font-size: 13px;
+      }
+
+      .interaction-guide {
+        gap: 8px;
+        padding: 8px;
       }
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 700px) {
       #page {
-        padding: 16px 6px 24px;
+        padding: 8px 4px 16px;
       }
 
       .sample-grid {
-        column-gap: 3px;
-        row-gap: 6px;
+        grid-template-columns:
+          repeat(2, minmax(0, 1fr));
+        column-gap: 8px;
+        row-gap: 12px;
+      }
+
+      .input-panel {
+        grid-column: 1 / -1;
+        grid-row: auto;
+      }
+
+      .input-cell {
+        max-width: 360px;
+        margin: 0 auto;
       }
 
       .method-header {
-        font-size: 9px;
-        min-height: 30px;
+        font-size: 12px;
+        min-height: 44px;
       }
 
       .sample-label {
         font-size: 14px;
+      }
+
+      .scene-selection-box {
+        padding: 10px;
+      }
+
+      .control-row,
+      .color-mode-controls {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .scene-selection-label,
+      .color-mode-label {
+        flex: 0 0 auto;
+      }
+
+      .sample-tab,
+      .color-mode-controls .sample-tab {
+        padding: 9px 12px;
+        font-size: 12px;
+      }
+
+      .interaction-guide {
+        margin-top: 6px;
+      }
+
+      .interaction-hint {
+        font-size: 12px;
+      }
+
+      .interaction-symbol {
+        width: 28px;
+        height: 28px;
+        font-size: 20px;
+      }
+    }
+
+    @media (max-width: 340px) {
+      .sample-grid {
+        grid-template-columns: minmax(0, 1fr);
       }
     }
   </style>
@@ -1483,15 +1569,21 @@ def make_html(
         <div class="interaction-hint">
           <span class="interaction-symbol">↻</span>
           <span>
-            <strong>Click and drag a point cloud to rotate</strong>
+            <strong class="desktop-instruction">Click and drag a point cloud to rotate</strong>
+            <strong class="touch-instruction">Drag horizontally to rotate. Swipe vertically to scroll.</strong>
           </span>
         </div>
 
-        <div class="interaction-hint">
+        <div class="interaction-hint desktop-instruction">
           <span class="interaction-symbol">🔍</span>
           <span>
             <strong>Scroll on a point cloud to zoom</strong>
           </span>
+        </div>
+
+        <div class="touch-zoom-controls">
+          <button type="button" class="sample-tab" data-zoom="out" aria-label="Zoom out">−</button>
+          <button type="button" class="sample-tab" data-zoom="in" aria-label="Zoom in">+</button>
         </div>
       </div>
     </template>
@@ -1608,8 +1700,6 @@ def make_html(
     }
 
     function makeGrid() {
-      const methodsPerRow = 5;
-
       ROWS.forEach(
         (row, rowIndex) => {
           const sampleKey =
@@ -1889,30 +1979,56 @@ def make_html(
               "interaction-guide-template"
             ).content.cloneNode(true);
 
+          interactionGuide.querySelectorAll(
+            "[data-zoom]"
+          ).forEach(
+            button => {
+              button.addEventListener(
+                "click",
+                () => {
+                  const state =
+                    rowStates.get(rowIndex);
+
+                  if (
+                    !state ||
+                    state.loading ||
+                    !state.camera
+                  ) {
+                    return;
+                  }
+
+                  state.distance *=
+                    button.dataset.zoom === "in"
+                      ? 0.8
+                      : 1.25;
+
+                  state.distance =
+                    Math.max(
+                      state.radius * 0.25,
+                      Math.min(
+                        state.radius * 20,
+                        state.distance,
+                      )
+                    );
+
+                  updateCamera(state);
+                }
+              );
+            }
+          );
+
           inputPanel.appendChild(interactionGuide);
 
           sampleGrid.appendChild(inputPanel);
 
-          // Ten methods, arranged into two rows.
+          // Ten methods, arranged by the responsive CSS grid.
           METHODS.forEach(
-            (method, methodIndex) => {
+            (method) => {
               const panel =
                 document.createElement("div");
 
               panel.className =
                 "method-panel";
-
-              panel.style.gridColumn =
-                String(
-                  2 + methodIndex % methodsPerRow
-                );
-
-              panel.style.gridRow =
-                String(
-                  1 + Math.floor(
-                    methodIndex / methodsPerRow
-                  )
-                );
 
               const methodHeader =
                 document.createElement("div");
@@ -2440,8 +2556,16 @@ def make_html(
           state
         );
 
-        // Preload the remaining scenes in the background.
-        if (rowIndex === 0) {
+        // Preload the remaining scenes on desktop devices.
+        const shouldPreload =
+          window.matchMedia(
+            "(min-width: 1101px) and (hover: hover) and (pointer: fine)"
+          ).matches;
+
+        if (
+          rowIndex === 0 &&
+          shouldPreload
+        ) {
           setTimeout(async () => {
             for (let i = 1; i < ROWS.length; i++) {
               await loadRow(i);
@@ -2990,7 +3114,7 @@ def make_html(
 
       const right =
         Math.min(
-          window.innerWidth,
+          rendererWidth,
           rect.right
         );
 
@@ -2999,22 +3123,22 @@ def make_html(
 
       const bottom =
         Math.min(
-          window.innerHeight,
+          rendererHeight,
           rect.bottom
         );
 
       // Preserve the full viewport when a cell is
-      // partially outside the browser window.
+      // partially outside the visible canvas.
       renderer.setViewport(
         rect.left,
-        window.innerHeight - rect.bottom,
+        rendererHeight - rect.bottom,
         rect.width,
         rect.height
       );
 
       renderer.setScissor(
         left,
-        window.innerHeight - bottom,
+        rendererHeight - bottom,
         right - left,
         bottom - top
       );
@@ -3027,26 +3151,84 @@ def make_html(
       );
     }
 
+    let rendererWidth = 0;
+    let rendererHeight = 0;
+    let rendererTop = -1;
+
     function resizeRenderer() {
       const width =
-        window.innerWidth;
+        Math.max(
+          1,
+          document.documentElement.clientWidth
+        );
 
-      const height =
+      let visibleTop = 0;
+      let visibleBottom =
         window.innerHeight;
 
-      const pixelRatio =
-        renderer.getPixelRatio();
+      if (
+        window.parent !== window &&
+        window.frameElement
+      ) {
+        const frameRect =
+          window.frameElement.getBoundingClientRect();
 
-      const targetWidth =
-        Math.floor(width * pixelRatio);
+        const parentHeight =
+          window.parent.innerHeight;
 
-      const targetHeight =
-        Math.floor(height * pixelRatio);
+        visibleTop =
+          Math.max(
+            0,
+            -frameRect.top
+          );
+
+        visibleBottom =
+          Math.min(
+            window.innerHeight,
+            parentHeight - frameRect.top
+          );
+      }
+
+      const top =
+        Math.max(
+          0,
+          Math.min(
+            Math.max(0, window.innerHeight - 1),
+            Math.floor(visibleTop)
+          )
+        );
+
+      const height =
+        Math.max(
+          1,
+          Math.ceil(visibleBottom) - top
+        );
+
+      const canvasTop =
+        top + window.scrollY;
+
+      if (rendererTop !== canvasTop) {
+        rendererTop = canvasTop;
+
+        canvas.style.top =
+          `${canvasTop}px`;
+
+        renderDirty = true;
+      }
 
       if (
-        canvas.width !== targetWidth ||
-        canvas.height !== targetHeight
+        rendererWidth !== width ||
+        rendererHeight !== height
       ) {
+        rendererWidth = width;
+        rendererHeight = height;
+
+        canvas.style.width =
+          `${width}px`;
+
+        canvas.style.height =
+          `${height}px`;
+
         renderer.setSize(
           width,
           height,
@@ -3093,16 +3275,27 @@ def make_html(
               continue;
             }
 
-            const rect =
+            const cellRect =
               cell.getBoundingClientRect();
+
+            const canvasRect =
+              canvas.getBoundingClientRect();
+
+            const rect =
+              new DOMRect(
+                cellRect.left - canvasRect.left,
+                cellRect.top - canvasRect.top,
+                cellRect.width,
+                cellRect.height
+              );
 
             if (
               rect.width <= 0 ||
               rect.height <= 0 ||
               rect.bottom <= 0 ||
-              rect.top >= window.innerHeight ||
+              rect.top >= rendererHeight ||
               rect.right <= 0 ||
-              rect.left >= window.innerWidth
+              rect.left >= rendererWidth
             ) {
               continue;
             }
@@ -3147,6 +3340,9 @@ def make_html(
       );
 
     layoutObserver.observe(grid);
+    layoutObserver.observe(
+      document.getElementById("page")
+    );
 
     requestAnimationFrame(render);
   </script>
