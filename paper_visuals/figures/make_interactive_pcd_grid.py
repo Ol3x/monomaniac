@@ -1570,7 +1570,7 @@ def make_html(
           <span class="interaction-symbol">↻</span>
           <span>
             <strong class="desktop-instruction">Click and drag a point cloud to rotate</strong>
-            <strong class="touch-instruction">Drag horizontally to rotate. Swipe vertically to scroll.</strong>
+            <strong class="touch-instruction">Double-tap a point cloud and drag to rotate. Use the +/− buttons to zoom.</strong>
           </span>
         </div>
 
